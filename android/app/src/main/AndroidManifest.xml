@@ -16,7 +16,7 @@
     <application
         android:label="Khayaal"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/khayaal_launcher"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"
