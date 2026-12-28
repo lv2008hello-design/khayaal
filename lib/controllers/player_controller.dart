@@ -710,6 +710,7 @@ class PlayerController extends ChangeNotifier {
         );
         return true;
       } catch (e) {
+        debugPrint('KHAYAAL_PLAY_ERROR: $e');
         final mapped = mapToAppException(e);
         if (mapped is UnsupportedFormatException) {
           rethrow;

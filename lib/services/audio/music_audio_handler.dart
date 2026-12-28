@@ -27,7 +27,7 @@ class MusicAudioHandler extends BaseAudioHandler
   static const MethodChannel _audioEffectsChannel =
       MethodChannel('com.example.music_app/audio_effects');
 
-  final ja.AudioPlayer _player = ja.AudioPlayer();
+  final ja.AudioPlayer _player = ja.AudioPlayer(useProxyForRequestHeaders: false);
   AudioSession? _audioSession;
   StreamSubscription<AudioInterruptionEvent>? _interruptionSub;
   StreamSubscription<void>? _noisySub;
