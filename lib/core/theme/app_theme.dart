@@ -1,45 +1,55 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Khayaal’s cobalt and obsidian design tokens.
+/// Khayaal’s charcoal, ivory and muted blue design tokens.
 class AppTheme {
   AppTheme._();
 
   // Stitch palette: obsidian, graphite and cobalt.
-  static const Color background = Color(0xFF111214);
-  static const Color surface = Color(0xFF202124);
-  static const Color surfaceElevated = Color(0xFF292A2E);
-  static const Color surfaceHighlight = Color(0xFF303544);
-  static const Color primary = Color(0xFF43526A);
-  static const Color primarySoft = Color(0xFFC1CEE2);
-  static const Color secondary = Color(0xFFC8CCD4);
-  static const Color accentWarm = Color(0xFF4B74FF);
+  static const Color background = Color(0xFF101116);
+  static const Color surface = Color(0xFF1B1D22);
+  static const Color surfaceElevated = Color(0xFF24262B);
+  static const Color surfaceHighlight = Color(0xFF303238);
+  static const Color selectedSurface = Color(0xFF292B30);
+  static const Color navigationBackground = Color(0xFF131419);
+  static const Color primary = Color(0xFF405C80);
+  static const Color primarySoft = Color(0xFF9BC2F1);
+  static const Color secondary = Color(0xFFD0D0D6);
+  static const Color accentWarm = Color(0xFF78ACF0);
   static const Color error = Color(0xFFFF897D);
-  static const Color textPrimary = Color(0xFFE8E8ED);
-  static const Color textSecondary = Color(0xFFC8CCD4);
-  static const Color textMuted = Color(0xFF8D9198);
-  static const Color divider = Color(0xFF3B3D42);
+  static const Color textPrimary = Color(0xFFF5F1E9);
+  static const Color textSecondary = Color(0xFFD0D0D6);
+  static const Color textMuted = Color(0xFFA6A8B0);
+  static const Color divider = Color(0xFF34363D);
 
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFF2A2B2D), Color(0xFF202124), Color(0xFF111214)],
+    colors: [Color(0xFF181A20), Color(0xFF1B1D22), Color(0xFF101116)],
     stops: [0, 0.38, 1],
   );
 
   static const LinearGradient accentGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF43526A), Color(0xFF26272B)],
+    colors: [Color(0xFF405C80), Color(0xFF22242A)],
   );
 
   static const TextStyle editorial = TextStyle(
-    fontFamily: 'KhayaalSans', fontSize: 22, color: textPrimary,
+    fontFamily: 'KhayaalSerif', fontSize: 22, color: textPrimary,
     fontWeight: FontWeight.w700, height: 1.2,
   );
 
+  static const TextStyle songTitle = TextStyle(
+    fontFamily: 'KhayaalSerif', fontSize: 16, fontWeight: FontWeight.w700,
+    color: textPrimary, height: 1.18,
+  );
+  static const TextStyle songDetails = TextStyle(
+    fontFamily: 'KhayaalSerif', fontSize: 13, color: textSecondary, height: 1.25,
+  );
+
   static ThemeData get darkTheme {
-    final base = ThemeData(brightness: Brightness.dark, useMaterial3: true, fontFamily: 'KhayaalSans');
+    final base = ThemeData(brightness: Brightness.dark, useMaterial3: true, fontFamily: 'KhayaalSerif');
     const colorScheme = ColorScheme.dark(
       primary: primary,
       onPrimary: Colors.white,
@@ -77,6 +87,7 @@ class AppTheme {
           systemNavigationBarIconBrightness: Brightness.light,
         ),
         titleTextStyle: TextStyle(
+          fontFamily: 'KhayaalSerif',
           color: textPrimary,
           fontSize: 22,
           fontWeight: FontWeight.w700,
@@ -86,25 +97,25 @@ class AppTheme {
       textTheme: base.textTheme.copyWith(
         headlineMedium: const TextStyle(
           color: textPrimary,
-          fontSize: 30,
+          fontSize: 26,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.6,
         ),
         headlineSmall: const TextStyle(
           color: textPrimary,
-          fontSize: 21,
+          fontSize: 22,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.4,
         ),
         titleLarge: const TextStyle(
           color: textPrimary,
-          fontSize: 19,
+          fontSize: 22,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
         ),
         titleMedium: const TextStyle(
           color: textPrimary,
-          fontSize: 15,
+          fontSize: 16,
           fontWeight: FontWeight.w600,
         ),
         titleSmall: const TextStyle(
@@ -120,10 +131,10 @@ class AppTheme {
           fontSize: 13.5,
           fontWeight: FontWeight.w600,
         ),
-      ).apply(fontFamily: 'KhayaalSans'),
+      ).apply(fontFamily: 'KhayaalSerif'),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: surface,
-        selectedItemColor: primarySoft,
+        selectedItemColor: Colors.white,
         unselectedItemColor: textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
@@ -133,22 +144,22 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        indicatorColor: const Color(0xFF203C92),
+        indicatorColor: selectedSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         height: 66,
         labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          color: states.contains(WidgetState.selected) ? primarySoft : textSecondary,
+          color: states.contains(WidgetState.selected) ? Colors.white : textSecondary,
         )),
         iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-          color: states.contains(WidgetState.selected) ? primarySoft : textSecondary,
+          color: states.contains(WidgetState.selected) ? Colors.white : textSecondary,
           size: 23,
         )),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: primarySoft,
+        activeTrackColor: accentWarm,
         inactiveTrackColor: surfaceHighlight,
         thumbColor: textPrimary,
         overlayColor: primary.withValues(alpha: 0.22),
@@ -195,7 +206,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surfaceElevated,
-        selectedColor: primary,
+        selectedColor: selectedSurface,
         side: const BorderSide(color: divider),
         labelStyle: const TextStyle(color: textPrimary, fontSize: 12.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

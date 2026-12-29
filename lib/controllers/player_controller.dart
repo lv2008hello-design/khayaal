@@ -77,7 +77,15 @@ class PlayerController extends ChangeNotifier {
   DateTime _lastPositionNotify = DateTime.fromMillisecondsSinceEpoch(0);
   ResolvedAudioUrl? _activeResolvedUrl;
 
-  List<Track> get queue => List.unmodifiable(_queue);
+  // Reuse the immutable UI snapshot until queue contents actually change.
+  // Position ticks must not allocate another full copy of the queue.
+  List<Track> _queueSnapshot = const [];
+  List<Track> get queue {
+    if (!listEquals(_queueSnapshot, _queue)) {
+      _queueSnapshot = List.unmodifiable(_queue);
+    }
+    return _queueSnapshot;
+  }
   int get currentIndex => _currentIndex;
   Track? get currentTrack =>
       _currentIndex >= 0 && _currentIndex < _queue.length
@@ -710,7 +718,6 @@ class PlayerController extends ChangeNotifier {
         );
         return true;
       } catch (e) {
-        debugPrint('KHAYAAL_PLAY_ERROR: $e');
         final mapped = mapToAppException(e);
         if (mapped is UnsupportedFormatException) {
           rethrow;

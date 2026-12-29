@@ -1,156 +1,123 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import '../models/track.dart';
 import '../controllers/app_scope.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/formatters.dart';
 import 'artwork_image.dart';
+import 'khayaal_chrome.dart';
+import 'selected_listenable_builder.dart';
 
 Future<void> showQueueSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => const _QueueSheet(),
-  );
+  return Navigator.of(context).push(MaterialPageRoute<void>(
+    builder: (_) => const KhayaalPage(body: _QueuePage()),
+  ));
 }
 
-class _QueueSheet extends StatelessWidget {
-  const _QueueSheet();
+class _QueuePage extends StatelessWidget {
+  const _QueuePage();
 
   @override
   Widget build(BuildContext context) {
-    final scope = AppScope.of(context);
+    final player = AppScope.of(context).player;
 
-    return DraggableScrollableSheet(
-      initialChildSize: 0.62,
-      minChildSize: 0.35,
-      maxChildSize: 0.9,
-      expand: false,
-      builder: (context, scrollController) {
-        return ListenableBuilder(
-          listenable: scope.player,
-          builder: (context, _) {
-            final queue = scope.player.queue;
-            final currentIndex = scope.player.currentIndex;
+    return SelectedListenableBuilder<(List<Track>, int)>(
+      listenable: player,
+      select: () => (player.queue, player.currentIndex),
+      equals: (a, b) => a.$2 == b.$2 && listEquals(a.$1, b.$1),
+      builder: (context, value, _) {
+        final (queue, currentIndex) = value;
 
-            return Column(
-              children: [
-                const SizedBox(height: 12),
-                Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppTheme.surfaceHighlight,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Up Next',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            Text(
-                              '${queue.length} ${queue.length == 1 ? 'song' : 'songs'} • Drag to reorder',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (queue.length > 1)
-                        TextButton(
-                          onPressed: () => scope.player.clearQueue(keepCurrent: true),
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppTheme.primarySoft,
-                          ),
-                          child: const Text('Clear'),
-                        ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(
-                  child: queue.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'Your queue is empty',
-                            style: TextStyle(color: AppTheme.textSecondary),
-                          ),
-                        )
-                      : ReorderableListView.builder(
-                          scrollController: scrollController,
-                          itemCount: queue.length,
-                          onReorder: scope.player.reorderQueue,
-                          proxyDecorator: (child, index, animation) => Material(
-                            color: AppTheme.surfaceHighlight,
-                            borderRadius: BorderRadius.circular(12),
-                            elevation: 6,
-                            child: child,
-                          ),
-                          itemBuilder: (context, index) {
-                            final track = queue[index];
-                            final isCurrent = index == currentIndex;
-                            return ListTile(
-                              key: ValueKey('${track.uniqueKey}_$index'),
-                              tileColor: isCurrent
-                                  ? AppTheme.primary.withValues(alpha: 0.14)
-                                  : null,
-                              leading: ArtworkImage(
-                                imageUrl: track.artworkUrl,
-                                width: 46,
-                                height: 46,
-                                borderRadius: 10,
-                              ),
-                              title: Text(
-                                track.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: isCurrent
-                                      ? AppTheme.primarySoft
-                                      : AppTheme.textPrimary,
-                                  fontWeight: isCurrent
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
+        return Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 3, 16, 10),
+            child: Row(children: [
+              const BackButton(),
+              Expanded(child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Up Next', style: Theme.of(context).textTheme.headlineMedium),
+                  Text('${queue.length} ${queue.length == 1 ? 'song' : 'songs'} · Drag to reorder',
+                    style: AppTheme.songDetails),
+                ],
+              )),
+              if (queue.length > 1)
+                TextButton(onPressed: () => player.clearQueue(keepCurrent: true),
+                  child: const Text('Clear')),
+            ]),
+          ),
+          Expanded(
+            child: queue.isEmpty
+                ? const Center(child: Text('Your queue is empty'))
+                : ReorderableListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    buildDefaultDragHandles: false,
+                    itemCount: queue.length,
+                    onReorder: player.reorderQueue,
+                    proxyDecorator: (child, index, animation) => Material(
+                      color: AppTheme.selectedSurface,
+                      borderRadius: BorderRadius.circular(14),
+                      elevation: 6,
+                      child: child,
+                    ),
+                    itemBuilder: (context, index) {
+                      final track = queue[index];
+                      final current = index == currentIndex;
+                      return Padding(
+                        key: ValueKey('${track.uniqueKey}_$index'),
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Material(
+                          color: current ? AppTheme.selectedSurface : AppTheme.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => player.jumpToQueueIndex(index),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(9, 8, 4, 8),
+                              child: Row(children: [
+                                Stack(alignment: Alignment.center, children: [
+                                  ArtworkImage(imageUrl: track.artworkUrl,
+                                    width: 51, height: 51, borderRadius: 9),
+                                  if (current)
+                                    Container(width: 51, height: 51, color: Colors.black45,
+                                      child: const Icon(Icons.graphic_eq_rounded,
+                                        color: Colors.white)),
+                                ]),
+                                const SizedBox(width: 10),
+                                Expanded(child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: AppTheme.songTitle),
+                                    const SizedBox(height: 3),
+                                    Text(track.artistName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                      style: AppTheme.songDetails),
+                                  ],
+                                )),
+                                if (track.duration > Duration.zero)
+                                  Text(Formatters.duration(track.duration),
+                                    style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
+                                if (!current)
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    tooltip: 'Remove from queue',
+                                    onPressed: () => player.removeFromQueue(index),
+                                    icon: const Icon(Icons.close_rounded, size: 17)),
+                                ReorderableDragStartListener(
+                                  index: index,
+                                  child: const SizedBox(width: 36, height: 44,
+                                    child: Icon(Icons.drag_handle_rounded,
+                                      color: AppTheme.textSecondary)),
                                 ),
-                              ),
-                              subtitle: Text(
-                                track.artistName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (!isCurrent)
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.close_rounded,
-                                        size: 18,
-                                        color: AppTheme.textMuted,
-                                      ),
-                                      onPressed: () =>
-                                          scope.player.removeFromQueue(index),
-                                      tooltip: 'Remove from queue',
-                                    ),
-                                  const Icon(
-                                    Icons.drag_handle_rounded,
-                                    color: AppTheme.textMuted,
-                                  ),
-                                ],
-                              ),
-                              onTap: () => scope.player.jumpToQueueIndex(index),
-                            );
-                          },
+                              ]),
+                            ),
+                          ),
                         ),
-                ),
-              ],
-            );
-          },
-        );
+                      );
+                    },
+                  ),
+          ),
+        ]);
       },
     );
   }

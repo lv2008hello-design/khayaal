@@ -10,6 +10,7 @@ import '../widgets/artwork_image.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/error_state_view.dart';
 import '../widgets/track_tile.dart';
+import '../widgets/khayaal_chrome.dart';
 
 class ArtistDetailScreen extends StatefulWidget {
   const ArtistDetailScreen({super.key, required this.artist});
@@ -65,7 +66,7 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
     final avatar = artist.avatarUrl ??
         (_tracks.isNotEmpty ? _tracks.first.artworkUrl : null);
 
-    return Scaffold(
+    return KhayaalPage(
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -181,14 +182,13 @@ class _ArtistDetailScreenState extends State<ArtistDetailScreen> {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(6, 4, 6, 100),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
               sliver: SliverList.builder(
                 itemCount: _tracks.length,
                 itemBuilder: (context, index) {
                   final track = _tracks[index];
                   return TrackTile(
                     track: track,
-                    indexNumber: index + 1,
                     onTap: () => playOrOpenTrack(
                       context,
                       track: track,

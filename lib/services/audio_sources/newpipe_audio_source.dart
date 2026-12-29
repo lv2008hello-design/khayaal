@@ -166,7 +166,7 @@ class NewPipeAudioSource implements AudioSource {
     if (trimmed.isEmpty) return const [];
     if (!_isAndroid) {
       throw const SourceNotConfiguredException(
-        'NewPipeExtractor runs natively on Android devices only.',
+        'Online music playback and search are available on Android devices only.',
       );
     }
 
@@ -211,14 +211,14 @@ class NewPipeAudioSource implements AudioSource {
     }
     if (!_isAndroid) {
       throw const SourceNotConfiguredException(
-        'NewPipeExtractor runs natively on Android devices only.',
+        'Online music playback and search are available on Android devices only.',
       );
     }
 
     final videoUrl = _buildVideoUrl(track);
     if (videoUrl == null) {
       throw const TrackUnavailableException(
-        message: 'Could not determine the YouTube URL for this song.',
+        message: 'Could not find a playable link for this song.',
         details: 'INVALID_VIDEO_URL',
       );
     }
@@ -473,7 +473,7 @@ class NewPipeAudioSource implements AudioSource {
       throw mapPlatformException(e);
     } on MissingPluginException {
       throw const SourceNotConfiguredException(
-        'NewPipeExtractor native bridge is not registered in this build.',
+        'The music service is not available in this build.',
       );
     }
   }
@@ -481,6 +481,11 @@ class NewPipeAudioSource implements AudioSource {
   /// Maps native Android NewPipe error codes to user-friendly [AppException]s.
   static AppException mapPlatformException(PlatformException error) {
     final msg = error.message;
+    // Keep provider-specific diagnostics out of routine messages, without
+    // changing the native error code or its typed error classification.
+    final serviceSpecific = msg != null &&
+        RegExp(r'youtube|newpipe', caseSensitive: false).hasMatch(msg);
+    final userMsg = serviceSpecific ? null : msg;
     switch (error.code) {
       case 'NO_INTERNET':
         return NoInternetException(details: msg);
@@ -491,18 +496,18 @@ class NewPipeAudioSource implements AudioSource {
       case 'NO_AUDIO_STREAM':
         return NoAudioStreamException(details: msg);
       case 'UNAVAILABLE':
-        return TrackUnavailableException(message: msg, details: error.code);
+        return TrackUnavailableException(message: userMsg, details: error.code);
       case 'NETWORK_ERROR':
         return ServerException(details: msg);
       case 'EXTRACTION_ERROR':
       case 'NEWPIPE_ERROR':
         return LoadingFailureException(
-          msg ?? 'Could not load YouTube data right now.',
+          userMsg ?? 'Could not load music right now. Please try again.',
           details: error.code,
         );
       default:
         return LoadingFailureException(
-          msg ?? 'Unexpected error while contacting YouTube.',
+          userMsg ?? 'The music service encountered an error. Please try again.',
           details: error.code,
         );
     }

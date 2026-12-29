@@ -9,6 +9,7 @@ import '../widgets/artwork_image.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/error_state_view.dart';
 import '../widgets/track_tile.dart';
+import '../widgets/khayaal_chrome.dart';
 
 class CollectionDetailScreen extends StatefulWidget {
   const CollectionDetailScreen({super.key, required this.collection});
@@ -78,73 +79,47 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
             : _remoteTracks;
         final isSaved = scope.library.isAlbumSaved(col);
 
-        return Scaffold(
+        return KhayaalPage(
           body: CustomScrollView(
             physics: const BouncingScrollPhysics(),
             slivers: [
-              SliverAppBar(
-                expandedHeight: 280,
-                pinned: true,
-                backgroundColor: AppTheme.background,
-                actions: [
-                  if (!col.isUserCreated &&
-                      col.sourceId != 'local_liked' &&
-                      col.sourceId != 'local_view')
-                    IconButton(
-                      onPressed: () => scope.library.toggleSaveAlbum(
-                        col.copyWith(tracks: tracks, trackCount: tracks.length),
+              SliverToBoxAdapter(child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const BackButton(),
+                    Expanded(child: Text(col.isUserCreated ? 'Playlist' :
+                      (col.isAlbum ? 'Album' : 'Collection'),
+                      style: Theme.of(context).textTheme.headlineMedium)),
+                    if (!col.isUserCreated &&
+                        col.sourceId != 'local_liked' && col.sourceId != 'local_view')
+                      IconButton(
+                        onPressed: () => scope.library.toggleSaveAlbum(
+                          col.copyWith(tracks: tracks, trackCount: tracks.length)),
+                        icon: Icon(isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
+                        tooltip: isSaved ? 'Remove from library' : 'Save to library',
                       ),
-                      icon: Icon(
-                        isSaved
-                            ? Icons.bookmark_rounded
-                            : Icons.bookmark_border_rounded,
-                        color: isSaved
-                            ? AppTheme.primarySoft
-                            : AppTheme.textPrimary,
-                      ),
-                      tooltip: isSaved ? 'Remove from library' : 'Save to library',
-                    ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  background: Container(
-                    decoration: const BoxDecoration(
-                      gradient: AppTheme.heroGradient,
-                    ),
-                    child: SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 48, 20, 16),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            ArtworkImage(
-                              imageUrl: col.displayArtwork,
-                              width: 128,
-                              height: 128,
-                              borderRadius: 18,
-                              icon: col.isAlbum
-                                  ? Icons.album_rounded
-                                  : Icons.queue_music_rounded,
-                            ),
-                            const SizedBox(height: 14),
-                            Text(
-                              col.title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${col.ownerName ?? 'Velvet'} • ${tracks.isNotEmpty ? tracks.length : col.effectiveTrackCount} songs',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    ArtworkImage(imageUrl: col.displayArtwork, width: 120, height: 120,
+                      borderRadius: 14, icon: col.isAlbum ? Icons.album_rounded : Icons.queue_music_rounded),
+                    const SizedBox(width: 16),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(col.title, maxLines: 3, overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineSmall),
+                      const SizedBox(height: 6),
+                      Text('${col.ownerName ?? 'Khayaal'} · ${tracks.isNotEmpty ? tracks.length : col.effectiveTrackCount} songs',
+                        style: AppTheme.songDetails),
+                      if (col.description != null && col.description!.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(col.description!, maxLines: 3, overflow: TextOverflow.ellipsis,
+                          style: AppTheme.songDetails),
+                      ],
+                    ])),
+                  ]),
+                ]),
+              )),
               if (tracks.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
@@ -213,14 +188,13 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 100),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
                   sliver: SliverList.builder(
                     itemCount: tracks.length,
                     itemBuilder: (context, index) {
                       final track = tracks[index];
                       return TrackTile(
                         track: track,
-                        indexNumber: index + 1,
                         onTap: () => playOrOpenTrack(
                           context,
                           track: track,

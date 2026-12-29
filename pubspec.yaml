@@ -70,6 +70,8 @@ flutter:
     - family: KhayaalSerif
       fonts:
         - asset: assets/stitch/PlayfairDisplay-Regular.ttf
+        - asset: assets/stitch/PlayfairDisplay-Bold.ttf
+          weight: 700
         - asset: assets/stitch/italic.ttf
           style: italic
     - family: KhayaalSans

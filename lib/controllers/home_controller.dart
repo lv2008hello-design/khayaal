@@ -43,9 +43,12 @@ class HomeController extends ChangeNotifier {
 
   String get activeSourceName {
     try {
-      return _sourceRegistry.browseSource.displayName;
+      final source = _sourceRegistry.browseSource;
+      return source.id == 'newpipe' || source.id == 'youtube'
+          ? 'Online music'
+          : source.displayName;
     } catch (_) {
-      return 'YouTube';
+      return 'Online music';
     }
   }
 

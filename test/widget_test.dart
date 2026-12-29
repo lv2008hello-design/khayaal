@@ -433,6 +433,20 @@ void main() {
     );
   });
 
+  test('Provider-specific errors use neutral wording in the UI', () {
+    for (final code in ['UNAVAILABLE', 'EXTRACTION_ERROR', 'NEWPIPE_ERROR', 'UNKNOWN']) {
+      final mapped = NewPipeAudioSource.mapPlatformException(
+        PlatformException(code: code, message: 'YouTube / NewPipe service error'),
+      );
+      expect(mapped.userMessage.toLowerCase(), isNot(contains('youtube')));
+      expect(mapped.userMessage.toLowerCase(), isNot(contains('newpipe')));
+    }
+    final privateTrack = NewPipeAudioSource.mapPlatformException(
+      PlatformException(code: 'UNAVAILABLE', message: 'This track is private.'),
+    );
+    expect(privateTrack.userMessage, 'This track is private.');
+  });
+
   test('AudioSourceRegistry allows YouTube and never caches YouTube stream URLs', () async {
     final fakeYt = _FakeAudioSource(id: 'newpipe');
     final registry = AudioSourceRegistry(sources: [fakeYt]);

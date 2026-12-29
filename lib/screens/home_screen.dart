@@ -10,6 +10,7 @@ import '../widgets/collection_card.dart';
 import '../widgets/error_state_view.dart';
 import '../widgets/shimmer_placeholder.dart';
 import '../widgets/track_options_sheet.dart';
+import '../widgets/track_tile.dart';
 import 'collection_detail_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -119,7 +120,7 @@ class HomeScreen extends StatelessWidget {
                   )),
                 ],
               ],
-              const SliverToBoxAdapter(child: SizedBox(height: 110)),
+              const SliverToBoxAdapter(child: SizedBox(height: 18)),
             ],
           ),
         );
@@ -141,7 +142,7 @@ class HomeScreen extends StatelessWidget {
     SliverPadding(padding: const EdgeInsets.symmetric(horizontal: 20),
       sliver: SliverList.builder(
         itemCount: tracks.length,
-        itemBuilder: (context, index) => _FeedTrackRow(number: index + 1, track: tracks[index],
+        itemBuilder: (context, index) => TrackTile(track: tracks[index], showLikeButton: false,
           onTap: () => playOrOpenTrack(context, track: tracks[index], contextQueue: tracks)),
       ),
     ),
@@ -195,47 +196,10 @@ class _RecentCard extends StatelessWidget {
             ]),
             const SizedBox(height: 9),
             Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
             const SizedBox(height: 4),
             Text(track.artistName, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-          ]),
-        ),
-      ),
-    ),
-  );
-}
-
-class _FeedTrackRow extends StatelessWidget {
-  final int number;
-  const _FeedTrackRow({required this.number, required this.track, required this.onTap});
-  final Track track;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Material(color: number == 1 ? const Color(0xff16171a) : AppTheme.surface, elevation: 5, shadowColor: Colors.black, borderRadius: BorderRadius.circular(23),
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(12),
-        child: Padding(padding: const EdgeInsets.fromLTRB(9, 8, 3, 8),
-          child: Row(children: [
-            SizedBox(width: 28, child: Text('$number', textAlign: TextAlign.center,
-              style: const TextStyle(color: AppTheme.textMuted, fontSize: 11))),
-            ArtworkImage(imageUrl: track.artworkUrl, width: 44, height: 44, borderRadius: 17),
-            const SizedBox(width: 12),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.textPrimary)),
-              const SizedBox(height: 4),
-              Text(track.isUnsupportedSource ? 'Unavailable' : track.artistName,
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: AppTheme.textMuted)),
-            ])),
-            if (track.duration > Duration.zero)
-              Text(Formatters.duration(track.duration),
-                style: const TextStyle(fontSize: 11, color: AppTheme.textMuted)),
-            IconButton(tooltip: 'More options',
-              onPressed: () => showTrackOptionsSheet(context, track: track),
-              icon: const Icon(Icons.more_vert_rounded, size: 19, color: AppTheme.textSecondary)),
+              style: const TextStyle(fontSize: 13, color: AppTheme.textMuted)),
           ]),
         ),
       ),

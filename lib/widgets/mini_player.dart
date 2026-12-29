@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../controllers/app_scope.dart';
 import '../core/theme/app_theme.dart';
 import '../screens/player_screen.dart';
+import '../models/track.dart';
 import 'artwork_image.dart';
+import 'selected_listenable_builder.dart';
 
-/// Persistent mini-player anchored above the bottom navigation bar.
+/// Persistent mini-player beneath the current page.
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
@@ -12,18 +14,17 @@ class MiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
 
-    return ListenableBuilder(
+    return SelectedListenableBuilder<(Track?, bool, bool, bool, bool)>(
       listenable: Listenable.merge([scope.player, scope.library]),
-      builder: (context, _) {
+      select: () {
         final track = scope.player.currentTrack;
+        return (track, track != null && scope.library.isLiked(track),
+          scope.player.isLoading, scope.player.isPlaying,
+          scope.player.lastError != null);
+      },
+      builder: (context, value, _) {
+        final (track, liked, loading, playing, hasError) = value;
         if (track == null) return const SizedBox.shrink();
-
-        final liked = scope.library.isLiked(track);
-        final durationMs = scope.player.duration.inMilliseconds;
-        final posMs = scope.player.position.inMilliseconds;
-        final progress = durationMs > 0
-            ? (posMs / durationMs).clamp(0.0, 1.0).toDouble()
-            : 0.0;
 
         return Dismissible(
           key: ValueKey('mini_${track.uniqueKey}'),
@@ -37,7 +38,7 @@ class MiniPlayer extends StatelessWidget {
             return false;
           },
           child: Container(
-            margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             decoration: BoxDecoration(
               color: AppTheme.surfaceElevated,
               borderRadius: BorderRadius.circular(20),
@@ -58,19 +59,19 @@ class MiniPlayer extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+                      padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
                       child: Row(
                         children: [
                           Hero(
                             tag: 'player_artwork',
                             child: ArtworkImage(
                               imageUrl: track.artworkUrl,
-                              width: 46,
-                              height: 46,
+                              width: 50,
+                              height: 50,
                               borderRadius: 12,
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -82,22 +83,22 @@ class MiniPlayer extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: AppTheme.textPrimary,
-                                    fontSize: 13.5,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  scope.player.isLoading
+                                  loading
                                       ? 'Buffering…'
                                       : track.artistName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    color: scope.player.lastError != null
+                                    color: hasError
                                         ? AppTheme.error
                                         : AppTheme.textSecondary,
-                                    fontSize: 12,
+                                    fontSize: 13,
                                   ),
                                 ),
                               ],
@@ -117,10 +118,16 @@ class MiniPlayer extends StatelessWidget {
                               foregroundColor: AppTheme.textPrimary, elevation: 5,
                               minimumSize: const Size(40, 40),
                             ),
-                            icon: Icon(scope.player.isPlaying
+                            icon: Icon(playing
                                 ? Icons.pause_rounded : Icons.play_arrow_rounded,
                               size: 23),
-                            tooltip: scope.player.isPlaying ? 'Pause' : 'Play',
+                            tooltip: playing ? 'Pause' : 'Play',
+                          ),
+                          IconButton(
+                            onPressed: scope.player.skipToNext,
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.skip_next_rounded, size: 22),
+                            tooltip: 'Next song',
                           ),
                         ],
                       ),
@@ -128,10 +135,21 @@ class MiniPlayer extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 0, 10, 9),
                       child: ClipRRect(borderRadius: BorderRadius.circular(3),
-                        child: LinearProgressIndicator(
-                          value: progress, minHeight: 2,
-                          backgroundColor: AppTheme.background,
-                          valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFB2BDD0)),
+                        child: RepaintBoundary(
+                          child: SelectedListenableBuilder<double>(
+                            listenable: scope.player,
+                            select: () {
+                              final duration = scope.player.duration.inMilliseconds;
+                              return duration > 0
+                                  ? (scope.player.position.inMilliseconds / duration).clamp(0.0, 1.0).toDouble()
+                                  : 0.0;
+                            },
+                            builder: (context, progress, _) => LinearProgressIndicator(
+                              value: progress, minHeight: 3,
+                              backgroundColor: AppTheme.background,
+                              valueColor: const AlwaysStoppedAnimation<Color>(AppTheme.accentWarm),
+                            ),
+                          ),
                         ),
                       ),
                     ),

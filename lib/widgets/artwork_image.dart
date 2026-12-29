@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
@@ -24,6 +26,19 @@ class ArtworkImage extends StatelessWidget {
   final IconData icon;
   final double? iconSize;
   final bool isCircular;
+
+  int? _decodeWidth(BuildContext context) {
+    if (kIsWeb || (width == null && height == null)) return null;
+    final target = math.max(width ?? 0.0, height ?? 0.0) *
+        MediaQuery.devicePixelRatioOf(context) * 1.5;
+    if (!target.isFinite || target <= 0) return null;
+    // Buckets allow lists with slightly different thumbnail sizes to share
+    // decoded images. Extra room preserves quality for landscape covers.
+    for (final size in const [128, 256, 512, 1024, 1536]) {
+      if (target <= size) return size;
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,7 +76,8 @@ class ArtworkImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
-        fadeInDuration: const Duration(milliseconds: 220),
+        memCacheWidth: _decodeWidth(context),
+        fadeInDuration: const Duration(milliseconds: 140),
         placeholder: (context, url) => fallback,
         errorWidget: (context, url, error) => fallback,
       );

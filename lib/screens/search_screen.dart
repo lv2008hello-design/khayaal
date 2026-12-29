@@ -5,14 +5,12 @@ import 'package:flutter/material.dart';
 import '../controllers/app_scope.dart';
 import '../controllers/search_controller.dart';
 import '../core/theme/app_theme.dart';
-import '../core/utils/formatters.dart';
 import '../core/utils/playback_router.dart';
-import '../models/track.dart';
-import '../widgets/artwork_image.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/error_state_view.dart';
 import '../widgets/section_header.dart';
-import '../widgets/track_options_sheet.dart';
+import '../widgets/khayaal_chrome.dart';
+import '../widgets/track_tile.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -86,12 +84,11 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
 
-    return Scaffold(
+    return KhayaalPage(
+      searchOpen: true,
       body: DecoratedBox(
         decoration: const BoxDecoration(gradient: AppTheme.heroGradient),
-        child: SafeArea(
-          bottom: false,
-          child: ListenableBuilder(
+        child: ListenableBuilder(
             listenable: Listenable.merge([scope.search, scope.library]),
             builder: (context, _) {
               final search = scope.search;
@@ -100,7 +97,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                    padding: const EdgeInsets.fromLTRB(8, 0, 16, 8),
                     child: Row(
                       children: [
                         const BackButton(),
@@ -110,25 +107,15 @@ class _SearchScreenState extends State<SearchScreen> {
                             style: Theme.of(context).textTheme.headlineMedium,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
+                        if (kIsWeb || defaultTargetPlatform == TargetPlatform.android)
+                          IconButton(
+                            tooltip: _listening ? 'Stop listening' : 'Voice search',
+                            onPressed: _speak,
+                            style: IconButton.styleFrom(backgroundColor: AppTheme.primary,
+                              foregroundColor: Colors.white),
+                            icon: Icon(_listening ? Icons.stop_circle_rounded : Icons.mic_rounded,
+                              color: _listening ? AppTheme.error : Colors.white),
                           ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.surfaceElevated,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppTheme.divider),
-                          ),
-                          child: Text(
-                            scope.sourceRegistry.selectedSourceId == 'preview' ? 'Demo' : 'YouTube • Top 7',
-                            style: const TextStyle(
-                              color: AppTheme.primarySoft,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -152,9 +139,8 @@ class _SearchScreenState extends State<SearchScreen> {
                           Icons.search_rounded,
                           color: AppTheme.textSecondary,
                         ),
-                        suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (_input.text.isNotEmpty || search.query.isNotEmpty)
-                            IconButton(
+                        suffixIcon: _input.text.isNotEmpty || search.query.isNotEmpty
+                            ? IconButton(
                               tooltip: 'Clear search',
                               onPressed: () {
                                 if (_listening) cancelVoice();
@@ -162,15 +148,7 @@ class _SearchScreenState extends State<SearchScreen> {
                                 search.clear();
                               },
                               icon: const Icon(Icons.close_rounded, color: AppTheme.textMuted),
-                            ),
-                          if (kIsWeb || defaultTargetPlatform == TargetPlatform.android)
-                            IconButton(
-                              tooltip: _listening ? 'Stop listening' : 'Voice search',
-                              onPressed: _speak,
-                              icon: Icon(_listening ? Icons.stop_circle_rounded : Icons.mic_rounded,
-                                color: _listening ? AppTheme.error : AppTheme.primarySoft),
-                            ),
-                        ]),
+                            ) : null,
                       ),
                     ),
                   ),
@@ -182,7 +160,6 @@ class _SearchScreenState extends State<SearchScreen> {
               );
             },
           ),
-        ),
       ),
     );
   }
@@ -196,7 +173,7 @@ class _SearchScreenState extends State<SearchScreen> {
             CircularProgressIndicator(color: AppTheme.primarySoft),
             SizedBox(height: 14),
             Text(
-              'Searching YouTube…',
+              'Searching songs…',
               style: TextStyle(color: AppTheme.textSecondary),
             ),
           ],
@@ -217,7 +194,7 @@ class _SearchScreenState extends State<SearchScreen> {
         icon: Icons.search_off_rounded,
         title: 'No results found',
         subtitle:
-            'We couldn\'t find YouTube results for "${search.query}".',
+            'We couldn\'t find any songs for "${search.query}".',
         actionLabel: 'Clear search',
         onAction: () {
           _input.clear();
@@ -229,7 +206,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final library = AppScope.of(context).library;
     if (!search.hasSearched) {
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
           if (library.queries.isNotEmpty) ...[
             SectionHeader(title: 'Recent searches', actionLabel: 'Clear all',
@@ -317,16 +294,15 @@ class _SearchScreenState extends State<SearchScreen> {
     }
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 110),
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
       children: [
         SectionHeader(
-          title: 'Top ${search.tracks.length} Results',
-          subtitle: AppScope.of(context).sourceRegistry.selectedSourceId == 'preview' ? 'Sample tracks' : 'YouTube audio only',
+          title: 'Top ${search.tracks.length} results',
+          subtitle: AppScope.of(context).sourceRegistry.selectedSourceId == 'preview' ? 'Sample tracks' : 'Audio tracks',
         ),
         ...List.generate(search.tracks.length, (index) {
           final track = search.tracks[index];
-          return _SearchResultTile(
-            rank: index + 1,
+          return TrackTile(
             track: track,
             onTap: () {
               library.rememberQuery(search.query);
@@ -339,155 +315,6 @@ class _SearchScreenState extends State<SearchScreen> {
           );
         }),
       ],
-    );
-  }
-}
-
-class _SearchResultTile extends StatelessWidget {
-  const _SearchResultTile({
-    required this.rank,
-    required this.track,
-    required this.onTap,
-  });
-
-  final int rank;
-  final Track track;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scope = AppScope.of(context);
-
-    return ListenableBuilder(
-      listenable: Listenable.merge([scope.library, scope.player]),
-      builder: (context, _) {
-        final isLiked = scope.library.isLiked(track);
-        final isActive = scope.player.currentTrack?.uniqueKey == track.uniqueKey;
-
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-          child: Material(
-            color: isActive
-                ? const Color(0xFF482335)
-                : AppTheme.surfaceElevated.withValues(alpha: 0.72),
-            borderRadius: BorderRadius.circular(14),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(14),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 20,
-                      child: Text(
-                        '$rank',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppTheme.textMuted,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Stack(
-                      children: [
-                        ArtworkImage(
-                          imageUrl: track.artworkUrl,
-                          width: 68,
-                          height: 48,
-                          borderRadius: 10,
-                        ),
-                        if (track.duration > Duration.zero)
-                          Positioned(
-                            right: 4,
-                            bottom: 4,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 1,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.78),
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                Formatters.duration(track.duration),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            track.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isActive ? AppTheme.primarySoft : AppTheme.textPrimary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            track.artistName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppTheme.textSecondary,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => scope.library.toggleLike(track),
-                      icon: Icon(
-                        isLiked
-                            ? Icons.favorite_rounded
-                            : Icons.favorite_border_rounded,
-                        color: isLiked ? AppTheme.error : AppTheme.textMuted,
-                        size: 20,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      tooltip: isLiked ? 'Unlike' : 'Like',
-                    ),
-                    IconButton(
-                      onPressed: () => showTrackOptionsSheet(
-                        context,
-                        track: track,
-                      ),
-                      icon: const Icon(
-                        Icons.more_vert_rounded,
-                        color: AppTheme.textMuted,
-                        size: 20,
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      tooltip: 'More options',
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }

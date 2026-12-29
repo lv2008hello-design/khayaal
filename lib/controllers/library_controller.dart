@@ -11,6 +11,7 @@ class LibraryController extends ChangeNotifier {
     queries = demo ? [] : _storage.loadQueries();
     recent = demo ? [] : _storage.loadRecent();
     _likedTracks = _storage.loadLikedTracks();
+    _likedKeys = _likedTracks.map((t) => t.uniqueKey).toSet();
     _userPlaylists = _storage.loadUserPlaylists();
     _savedAlbums = _storage.loadSavedAlbums();
     _preferredGenre = _storage.loadPreferredGenre();
@@ -53,6 +54,7 @@ class LibraryController extends ChangeNotifier {
   final StorageService _storage;
 
   late List<Track> _likedTracks;
+  late Set<String> _likedKeys;
   late List<MusicCollection> _userPlaylists;
   late List<MusicCollection> _savedAlbums;
   String? _preferredGenre;
@@ -64,8 +66,7 @@ class LibraryController extends ChangeNotifier {
   String? get preferredGenre => _preferredGenre;
   String? get selectedSourceId => _selectedSourceId;
 
-  bool isLiked(Track track) =>
-      _likedTracks.any((t) => t.uniqueKey == track.uniqueKey);
+  bool isLiked(Track track) => _likedKeys.contains(track.uniqueKey);
 
   bool isAlbumSaved(MusicCollection collection) =>
       _savedAlbums.any((a) => a.uniqueKey == collection.uniqueKey);
@@ -77,6 +78,7 @@ class LibraryController extends ChangeNotifier {
     } else {
       _likedTracks.insert(0, track.copyWith(initialStreamUrl: null));
     }
+    _likedKeys = _likedTracks.map((t) => t.uniqueKey).toSet();
     notifyListeners();
     await _storage.saveLikedTracks(_likedTracks);
   }

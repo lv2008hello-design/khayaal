@@ -18,6 +18,7 @@ import 'services/audio_sources/audio_source.dart';
 import 'services/audio_sources/audio_source_registry.dart';
 import 'services/network_service.dart';
 import 'services/storage_service.dart';
+import 'widgets/offline_files.dart';
 
 /// Standalone Chrome-only UI demo. No production audio source, audio service,
 /// network music requests, or persistent library changes.
@@ -44,11 +45,25 @@ Future<void> main() async {
     sourceRegistry: registry,
     networkService: network,
   );
-  await library.toggleLike(_tracks[0]);
-  await library.toggleLike(_tracks[2]);
-  final playlist = await library.createPlaylist(name: 'Evening mix');
-  await library.addTrackToPlaylist(playlist.id, _tracks[0]);
-  await library.addTrackToPlaylist(playlist.id, _tracks[3]);
+  // Only the standalone web preview has sample library content.
+  for (final index in [0, 2, 3, 4, 5]) {
+    await library.toggleLike(_tracks[index]);
+  }
+  for (final entry in const [
+    ('Midnight Drives', 'A late-night mix for quieter thoughts.', [1, 0, 2, 3]),
+    ('Rainy Days', 'Soft songs for rainy afternoons.', [0, 4, 5]),
+    ('Slow Sundays', 'A little time to slow down.', [4, 6, 1]),
+    ('On Repeat', 'Songs to come back to.', [3, 2, 5]),
+  ]) {
+    final playlist = await library.createPlaylist(name: entry.$1, description: entry.$2);
+    for (final index in entry.$3) {
+      await library.addTrackToPlaylist(playlist.id, _tracks[index]);
+    }
+  }
+  // Fictional metadata only; this does not save or fetch audio files.
+  offlineDownloads.demo.addEntries(_tracks.take(6).map((track) =>
+    MapEntry(track.uniqueKey, track)));
+  await offlineDownloads.ready;
 
   runApp(AppScope(
     sourceRegistry: registry,

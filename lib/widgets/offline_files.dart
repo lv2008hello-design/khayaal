@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import '../controllers/app_scope.dart';
@@ -13,6 +13,7 @@ import '../models/track.dart';
 import '../services/audio_sources/audio_source_registry.dart';
 import '../services/audio_sources/newpipe_audio_source.dart';
 import 'track_tile.dart';
+import 'selected_listenable_builder.dart';
 
 // Optional catalog of independently hosted files approved for offline distribution.
 // Keys are Track.uniqueKey (for example, newpipe:<videoId>). No secrets here.
@@ -777,13 +778,14 @@ class _PlayerDownloadButtonState extends State<PlayerDownloadButton> {
       );
 }
 
-class OfflineFiles extends StatefulWidget {
-  const OfflineFiles({super.key});
+/// Sliver UI for saved files. Only visible song rows are mounted.
+class OfflineFilesSliver extends StatefulWidget {
+  const OfflineFilesSliver({super.key});
   @override
-  State<OfflineFiles> createState() => _OfflineFilesState();
+  State<OfflineFilesSliver> createState() => _OfflineFilesState();
 }
 
-class _OfflineFilesState extends State<OfflineFiles> {
+class _OfflineFilesState extends State<OfflineFilesSliver> {
   String? message;
   @override
   void initState() {
@@ -853,59 +855,62 @@ class _OfflineFilesState extends State<OfflineFiles> {
   @override
   Widget build(BuildContext context) {
     final player = AppScope.of(context).player;
-    return ListenableBuilder(
-      listenable: offlineDownloads,
-      builder: (context, _) {
-        final files = offlineDownloads.saved.values.toList();
-        return Column(
-          children: [
-            if (offlineDownloads.error != null)
-              ListTile(title: Text(offlineDownloads.error!)),
-            if (message != null) ListTile(title: Text(message!)),
-            for (final job in offlineDownloads.jobs.values)
-              ListTile(
-                title: Text(
-                  job.track.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LinearProgressIndicator(value: job.progress),
-                    const SizedBox(height: 4),
-                    Text(
-                      job.progress == null
-                          ? 'Preparing download...'
-                          : 'Downloading ${(job.progress! * 100).round()}%',
-                    ),
-                  ],
-                ),
-                trailing: IconButton(
-                  tooltip: 'Cancel download',
-                  onPressed: () => offlineDownloads.cancel(job),
-                  icon: const Icon(Icons.close),
-                ),
+    return SliverMainAxisGroup(slivers: [
+      // Download progress is isolated from the saved-song list below.
+      SliverToBoxAdapter(child: ListenableBuilder(
+        listenable: offlineDownloads,
+        builder: (context, _) => Column(children: [
+          if (offlineDownloads.error != null)
+            ListTile(title: Text(offlineDownloads.error!)),
+          if (message != null) ListTile(title: Text(message!)),
+          for (final job in offlineDownloads.jobs.values)
+            ListTile(
+              key: ValueKey(job.track.uniqueKey),
+              title: Text(job.track.title, maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  LinearProgressIndicator(value: job.progress),
+                  const SizedBox(height: 4),
+                  Text(job.progress == null ? 'Preparing download...'
+                    : 'Downloading ${(job.progress! * 100).round()}%'),
+                ],
               ),
-            if (files.isEmpty &&
-                offlineDownloads.jobs.isEmpty &&
-                offlineDownloads.error == null)
-              const ListTile(title: Text('No downloads yet')),
-            for (final t in files)
-              TrackTile(
-                track: t,
-                showLikeButton: false,
-                trailing: IconButton(
-                  tooltip: 'Delete offline copy',
-                  onPressed: () => remove(t),
-                  icon: const Icon(Icons.delete_outline),
-                ),
-                onTap: () => player.playTrack(t, contextQueue: files),
+              trailing: IconButton(
+                tooltip: 'Cancel download',
+                onPressed: () => offlineDownloads.cancel(job),
+                icon: const Icon(Icons.close),
               ),
-            if (!kIsWeb) const Divider(),
-          ],
-        );
-      },
-    );
+            ),
+          if (offlineDownloads.saved.isEmpty &&
+              offlineDownloads.jobs.isEmpty && offlineDownloads.error == null)
+            const ListTile(title: Text('No downloads yet')),
+        ]),
+      )),
+      SelectedListenableBuilder<List<Track>>(
+        listenable: offlineDownloads,
+        select: () => offlineDownloads.saved.values.toList(),
+        equals: (a, b) => listEquals(a, b),
+        builder: (context, files, _) => SliverList.builder(
+          itemCount: files.length,
+          itemBuilder: (context, index) {
+            final track = files[index];
+            return TrackTile(
+              key: ValueKey(track.uniqueKey),
+              track: track,
+              showLikeButton: false,
+              trailing: IconButton(
+                tooltip: 'Delete offline copy',
+                onPressed: () => remove(track),
+                icon: const Icon(Icons.delete_outline),
+              ),
+              onTap: () => player.playTrack(track, contextQueue: files),
+            );
+          },
+        ),
+      ),
+      if (!kIsWeb) const SliverToBoxAdapter(child: Divider()),
+    ]);
   }
 }

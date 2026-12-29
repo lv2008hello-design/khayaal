@@ -48,7 +48,7 @@ Future<void> main() async {
       androidNotificationChannelName: 'Khayaal Music Playback',
       androidNotificationChannelDescription:
           'Media playback controls for Khayaal authorized audio sources',
-      androidNotificationIcon: 'mipmap/ic_launcher',
+      androidNotificationIcon: 'drawable/ic_music_notification',
       androidNotificationOngoing: true,
       androidStopForegroundOnPause: true,
     ),

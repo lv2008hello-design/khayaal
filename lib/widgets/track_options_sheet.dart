@@ -34,6 +34,13 @@ class _TrackOptionsSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
     final isLiked = scope.library.isLiked(track);
+    final sourceLabel = track.isYouTube
+        ? 'Online track'
+        : switch (track.sourceId) {
+            'device' => 'On this device',
+            'offline' => 'Downloaded track',
+            _ => 'Source: ${track.sourceId.toUpperCase()}',
+          };
 
     return SafeArea(
       child: Padding(
@@ -80,7 +87,7 @@ class _TrackOptionsSheet extends StatelessWidget {
                       Text(
                         track.isUnsupportedSource
                             ? 'Source: ARCHIVE • UNAVAILABLE'
-                            : 'Source: ${track.isYouTube ? 'YOUTUBE' : track.sourceId.toUpperCase()}${track.genre != null ? ' • ${track.genre}' : ''}',
+                            : '$sourceLabel${track.genre != null ? ' • ${track.genre}' : ''}',
                         style: TextStyle(
                           color: track.isUnsupportedSource
                               ? AppTheme.error

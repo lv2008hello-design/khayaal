@@ -2,6 +2,7 @@ import '../widgets/offline_files.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../controllers/app_scope.dart';
+import '../core/theme/app_theme.dart';
 import '../models/track.dart';
 import '../widgets/track_tile.dart';
 
@@ -60,25 +61,74 @@ class _DownloadsScreenState extends State<DownloadsScreen>
   Widget build(BuildContext context) {
     super.build(context);
     final player = AppScope.of(context).player;
-    return ListView(padding: const EdgeInsets.fromLTRB(6, 10, 6, 110), children: [
-      const OfflineFiles(),
-      if (!demo) ...[
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(children: [
-          Expanded(child: Text('On this device',
-            style: Theme.of(context).textTheme.titleLarge)),
-          FilledButton.icon(
-            onPressed: busy ? null : () => load(pick: true),
-            icon: const Icon(Icons.add), label: const Text('Add audio')),
-        ])),
-      const SizedBox(height: 14),
-      if (busy) const LinearProgressIndicator(),
-      if (error != null) ListTile(title: Text(error!)),
-      if (!busy && tracks.isEmpty && error == null)
-        const ListTile(title: Text('Choose audio files from your phone to see them here.')),
-      for (final track in tracks)
-        TrackTile(track: track, onTap: () => player.playTrack(track, contextQueue: tracks)),
+    return CustomScrollView(
+      key: const PageStorageKey('downloads'),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+          sliver: SliverToBoxAdapter(child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Downloads', style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 6),
+              ListenableBuilder(
+                listenable: offlineDownloads,
+                builder: (context, _) => Text(
+                  '${offlineDownloads.saved.length} downloaded · ${tracks.length} on this device',
+                  style: AppTheme.songDetails),
+              ),
+              const SizedBox(height: 12),
+              if (!demo)
+                SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                  onPressed: busy ? null : () => load(),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Refresh device audio'),
+                )),
+            ],
+          )),
+        ),
+        const SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: 16),
+          sliver: OfflineFilesSliver(),
+        ),
+        if (!demo) ...[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+            sliver: SliverToBoxAdapter(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('On this device', style: AppTheme.editorial),
+                const SizedBox(height: 8),
+                if (busy) const LinearProgressIndicator(),
+                if (error != null) ListTile(title: Text(error!)),
+                if (!busy && tracks.isEmpty && error == null)
+                  const ListTile(title: Text('Choose audio files from your phone to see them here.')),
+              ],
+            )),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverList.builder(
+              itemCount: tracks.length,
+              itemBuilder: (context, index) {
+                final track = tracks[index];
+                return TrackTile(key: ValueKey('${track.uniqueKey}_$index'), track: track,
+                  showLikeButton: false,
+                  onTap: () => player.playTrack(track, contextQueue: tracks));
+              },
+            ),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
+            sliver: SliverToBoxAdapter(child: OutlinedButton.icon(
+              onPressed: busy ? null : () => load(pick: true),
+              icon: const Icon(Icons.folder_open_rounded),
+              label: const Text('Import from device'),
+            )),
+          ),
+        ] else
+          const SliverToBoxAdapter(child: SizedBox(height: 18)),
       ],
-    ]);
+    );
   }
 }

@@ -4,11 +4,10 @@ import '../controllers/app_scope.dart';
 import '../controllers/player_controller.dart';
 import '../core/theme/app_theme.dart';
 import '../widgets/mini_player.dart';
+import '../widgets/khayaal_chrome.dart';
 import 'home_screen.dart';
 import 'library_screen.dart';
-import 'settings_screen.dart';
 import 'downloads_screen.dart';
-import 'search_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -17,17 +16,25 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: _screens.length, vsync: this);
+    KhayaalNavigation.controller = _tabs;
+  }
 
   DateTime? _lastShownErrorTime;
   bool _initialized = false;
   PlayerController? _player;
 
   static const _screens = <Widget>[
-    HomeScreen(),
-    DownloadsScreen(),
-    LibraryScreen(),
-    LibraryScreen(favourites: true),
+    _RetainedTab(child: HomeScreen()),
+    _RetainedTab(child: DownloadsScreen()),
+    _RetainedTab(child: LibraryScreen()),
+    _RetainedTab(child: LibraryScreen(favourites: true)),
   ];
 
   @override
@@ -82,130 +89,53 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     _player?.removeListener(_handlePlayerFeedback);
+    if (KhayaalNavigation.controller == _tabs) KhayaalNavigation.controller = null;
+    _tabs.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: _screens.length,
-      child: Scaffold(
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            const DecoratedBox(decoration: BoxDecoration(gradient: AppTheme.heroGradient)),
-            SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                  child: Row(children: [
-                    Image.asset('assets/stitch/header_dragon.png',
-                      width: 48, height: 58, fit: BoxFit.contain,
-                      excludeFromSemantics: true),
-                    const SizedBox(width: 12),
-                    Expanded(child: FittedBox(
-                      alignment: Alignment.center,
-                      fit: BoxFit.scaleDown,
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Text('KHAYAAL', style: TextStyle(
-                          fontFamily: 'KhayaalSans', fontWeight: FontWeight.bold, fontSize: 13,
-                          letterSpacing: 2.5, color: AppTheme.textPrimary)),
-                      ]),
-                    )),
-                    _HeaderButton(icon: Icons.search_rounded, label: 'Search',
-                      onPressed: () => Navigator.push(context,
-                        MaterialPageRoute<void>(builder: (_) => const _SearchPage()))),
-                    const SizedBox(width: 8),
-                    _HeaderButton(icon: Icons.settings_outlined, label: 'Settings',
-                      onPressed: () => Navigator.push(context,
-                        MaterialPageRoute<void>(builder: (_) => const SettingsScreen()))),
-                  ]),
-                ),
-                Container(
-                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xff151619),
-                    borderRadius: BorderRadius.circular(32)),
-                  child: TabBar(
-                    dividerColor: Colors.transparent,
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicator: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                        colors: [Color(0xff2a2b2e), Color(0xff1b1c1f)]),
-                      boxShadow: const [BoxShadow(color: Colors.black87, blurRadius: 10, offset: Offset(3, 4))],
-                      borderRadius: BorderRadius.circular(24)),
-                    labelPadding: const EdgeInsets.symmetric(horizontal: 3),
-                    labelColor: Colors.white,
-                    unselectedLabelColor: AppTheme.textSecondary,
-                    labelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                    tabs: const [
-                      _NavTab('Home', Icons.home_rounded),
-                      _NavTab('Downloads', Icons.download_rounded),
-                      _NavTab('Playlists', Icons.queue_music_rounded),
-                      _NavTab('Favourites', Icons.favorite_border_rounded),
-                    ],
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppTheme.heroGradient),
+        child: SafeArea(
+          child: Column(
+            children: [
+              const KhayaalHeader(),
+              KhayaalTabBar(controller: _tabs),
+              Expanded(child: ScrollConfiguration(
+                  behavior: ScrollConfiguration.of(context).copyWith(
+                    dragDevices: {...ScrollConfiguration.of(context).dragDevices,
+                      PointerDeviceKind.mouse},
                   ),
-                ),
-                Expanded(child: Stack(children: [
-                  Positioned.fill(child: ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(context).copyWith(
-                      dragDevices: {...ScrollConfiguration.of(context).dragDevices,
-                        PointerDeviceKind.mouse},
-                    ),
-                    child: const TabBarView(children: _screens),
-                  )),
-                  const Positioned(left: 0, right: 0, bottom: 0, child: MiniPlayer()),
-                ])),
-              ],
-            ),
+                  child: TabBarView(controller: _tabs, children: _screens),
+                )),
+              const MiniPlayer(),
+            ],
           ),
-          ],
         ),
       ),
     );
   }
 }
 
-class _SearchPage extends StatelessWidget {
-  const _SearchPage();
+class _RetainedTab extends StatefulWidget {
+  const _RetainedTab({required this.child});
+  final Widget child;
+
   @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: SafeArea(child: Stack(children: [
-      Positioned.fill(child: SearchScreen()),
-      Positioned(left: 0, right: 0, bottom: 0, child: MiniPlayer()),
-    ])),
-  );
+  State<_RetainedTab> createState() => _RetainedTabState();
 }
 
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({required this.icon, required this.label, required this.onPressed});
-  final IconData icon;
-  final String label;
-  final VoidCallback onPressed;
+class _RetainedTabState extends State<_RetainedTab>
+    with AutomaticKeepAliveClientMixin<_RetainedTab> {
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: label, onPressed: onPressed,
-    style: IconButton.styleFrom(
-      backgroundColor: AppTheme.surface.withValues(alpha: .85),
-      foregroundColor: AppTheme.textPrimary,
-      elevation: 6, shadowColor: Colors.black, minimumSize: const Size(44, 44)),
-    icon: Icon(icon, size: 21),
-  );
-}
+  bool get wantKeepAlive => true;
 
-class _NavTab extends StatelessWidget {
-  const _NavTab(this.label, this.icon);
-  final String label;
-  final IconData icon;
   @override
-  Widget build(BuildContext context) => Tab(height: 48, child: Column(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      Icon(icon, size: 17),
-      const SizedBox(height: 3),
-      FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
-    ],
-  ));
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }
