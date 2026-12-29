@@ -64,6 +64,7 @@ class PlayerController extends ChangeNotifier {
   String? _statusMessage;
   void Function(Track)? onStarted;
   int _recorded = -1;
+  int _cacheSession = -1;
   int _loadSessionId = 0;
 
   void _recordIfReady() {
@@ -73,6 +74,9 @@ class PlayerController extends ChangeNotifier {
         _audioHandler.player.processingState != ja.ProcessingState.ready) return;
     _recorded = _loadSessionId;
     onStarted?.call(track);
+    if (_cacheSession == _loadSessionId && RecentAudioCache.eligible(duration)) {
+      unawaited(recentAudio.remember(track, _downloadStore));
+    }
   }
   DateTime _lastPositionNotify = DateTime.fromMillisecondsSinceEpoch(0);
   ResolvedAudioUrl? _activeResolvedUrl;
@@ -95,6 +99,12 @@ class PlayerController extends ChangeNotifier {
       isLoading ? currentTrack?.uniqueKey : null;
   bool get isPlaying => _isResolvingUrl || _isPlaying;
   bool get isLoading => _isResolvingUrl || _isBuffering;
+  String? get loadingLabel {
+    if (!isLoading) return null;
+    return _isResolvingUrl || _recorded != _loadSessionId
+        ? 'Tuning in...' : 'In a moment...';
+  }
+
   bool get isResolvingUrl => _isResolvingUrl;
   Duration get position => _position;
   Duration get bufferedPosition => _bufferedPosition;
@@ -118,7 +128,7 @@ class PlayerController extends ChangeNotifier {
       _queue.isNotEmpty &&
       (_currentIndex > 0 ||
           _repeatMode == RepeatModeOption.all ||
-          _position > const Duration(seconds: 3));
+          _position > MusicAudioHandler.skipToPreviousThreshold);
   ResolvedAudioUrl? get activeResolvedUrl => _activeResolvedUrl;
 
   void _bindHandler() {
@@ -254,6 +264,11 @@ class PlayerController extends ChangeNotifier {
       _audioHandler.setShuffleModeState(AudioServiceShuffleMode.all);
       _currentIndex = _random.nextInt(_queue.length);
     } else {
+      if (_shuffleEnabled) {
+        _shuffleEnabled = false;
+        await _storage.saveShuffle(false);
+        _audioHandler.setShuffleModeState(AudioServiceShuffleMode.none);
+      }
       _currentIndex = startIndex.clamp(0, _queue.length - 1);
     }
 
@@ -458,7 +473,7 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> skipToPrevious() async {
     if (_queue.isEmpty) return;
-    if (_position > const Duration(seconds: 3)) {
+    if (_position > MusicAudioHandler.skipToPreviousThreshold) {
       await seek(Duration.zero);
       return;
     }
@@ -580,6 +595,26 @@ class PlayerController extends ChangeNotifier {
     if (!device) {
       localCopy = await _downloadStore.findCompleteLocalTrack(track);
       if (session != _loadSessionId) return;
+    }
+    if (localCopy == null && !saved && !device) {
+      _cacheSession = session;
+      final cached = await recentAudio.replay(track);
+      if (session != _loadSessionId) return;
+      if (cached != null) {
+        try {
+          await _audioHandler.loadAndPlay(track: track, streamUrl: cached.toString(),
+              startPosition: startPosition);
+          if (session != _loadSessionId) return;
+          _activeResolvedUrl = null;
+          _isResolvingUrl = false;
+          _recordIfReady();
+          notifyListeners();
+          return;
+        } catch (_) {
+          await recentAudio.discard(track).catchError((Object _) {});
+          if (session != _loadSessionId) return;
+        }
+      }
     }
     final local = localCopy != null || saved || device;
     final isOnline = local || await _networkService.checkOnline()

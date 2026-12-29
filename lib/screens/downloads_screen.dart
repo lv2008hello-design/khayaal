@@ -78,6 +78,28 @@ class _DownloadsScreenState extends State<DownloadsScreen>
                   style: AppTheme.songDetails),
               ),
               const SizedBox(height: 12),
+              ListenableBuilder(
+                listenable: offlineDownloads,
+                builder: (context, _) {
+                  final queue = [...offlineDownloads.saved.values, ...tracks]
+                      .where((track) => track.canStream).toList();
+                  if (queue.isEmpty) return const SizedBox.shrink();
+                  return Padding(padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(children: [
+                      Expanded(child: FilledButton.icon(
+                        onPressed: () => player.playQueue(queue),
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Play All'),
+                      )),
+                      const SizedBox(width: 12),
+                      Expanded(child: OutlinedButton.icon(
+                        onPressed: () => player.playQueue(queue, shuffle: true),
+                        icon: const Icon(Icons.shuffle_rounded),
+                        label: const Text('Shuffle'),
+                      )),
+                    ]));
+                },
+              ),
               if (!demo)
                 SizedBox(width: double.infinity, child: OutlinedButton.icon(
                   onPressed: busy ? null : () => load(),

@@ -1,3 +1,4 @@
+import '../models/song_identity.dart';
 import 'package:flutter/foundation.dart';
 import '../models/music_collection.dart';
 import '../models/track.dart';
@@ -9,7 +10,7 @@ import '../services/storage_service.dart';
 class LibraryController extends ChangeNotifier {
   LibraryController(this._storage, {this.demo = false}) {
     queries = demo ? [] : _storage.loadQueries();
-    recent = demo ? [] : _storage.loadRecent();
+    recent = demo ? [] : uniqueHistory(_storage.loadRecent());
     _likedTracks = _storage.loadLikedTracks();
     _likedKeys = _likedTracks.map((t) => t.uniqueKey).toSet();
     _userPlaylists = _storage.loadUserPlaylists();
@@ -38,8 +39,7 @@ class LibraryController extends ChangeNotifier {
   }
 
   Future<void> rememberPlay(Track track) async {
-    recent = [track, ...recent.where((t) => t.uniqueKey != track.uniqueKey)]
-        .take(30).toList();
+    recent = uniqueHistory([track, ...recent]);
     notifyListeners();
     if (!demo) await _storage.saveRecent(recent);
   }
@@ -128,6 +128,35 @@ class LibraryController extends ChangeNotifier {
     _userPlaylists.removeWhere((p) => p.id == playlistId);
     notifyListeners();
     await _storage.saveUserPlaylists(_userPlaylists);
+  }
+
+  Future<int> addDownloads(String playlistId, Iterable<Track> tracks) async {
+    final playlist = getPlaylistById(playlistId);
+    if (playlist == null) throw StateError('Playlist unavailable');
+    final ids = playlist.tracks.map((t) => t.uniqueKey).toSet();
+    final songs = playlist.tracks.map(songIdentity).toSet();
+    final additions = tracks.where((t) =>
+        ids.add(t.uniqueKey) && songs.add(songIdentity(t))).toList();
+    if (additions.isEmpty) return 0;
+    final updated = [...playlist.tracks, ...additions];
+    final index = _userPlaylists.indexOf(playlist);
+    final replacement = playlist.copyWith(
+      tracks: updated, trackCount: updated.length,
+      artworkUrl: playlist.artworkUrl ?? additions.first.artworkUrl,
+    );
+    _userPlaylists[index] = replacement;
+    try {
+      await _storage.saveUserPlaylists(_userPlaylists);
+    } catch (_) {
+      final current = _userPlaylists.indexOf(replacement);
+      if (current >= 0 && identical(_userPlaylists[current], replacement)) {
+        _userPlaylists[current] = playlist;
+      }
+      notifyListeners();
+      rethrow;
+    }
+    notifyListeners();
+    return additions.length;
   }
 
   /// Returns true if added, false if it was already in the playlist.

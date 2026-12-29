@@ -10,7 +10,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final storage = await StorageService.create();
     final lib = LibraryController(storage);
-    for (var i = 0; i < 32; i++) {
+    for (var i = 0; i < 102; i++) {
       await lib.rememberQuery('Song $i');
       await lib.rememberPlay(Track(id: '$i', sourceId: 'device',
           title: 'Song $i', artistName: 'Device'));
@@ -20,11 +20,11 @@ void main() {
     final restored = LibraryController(storage);
     expect(restored.queries.length, 20);
     expect(restored.queries.first, 'song 20');
-    expect(restored.recent.length, 30);
+    expect(restored.recent.length, 100);
     expect(restored.recent.first.id, '2');
     await restored.removeQuery();
     expect(LibraryController(storage).queries, isEmpty);
-    expect(LibraryController(storage).recent, hasLength(30));
+    expect(LibraryController(storage).recent, hasLength(100));
     await restored.removePlay();
     expect(LibraryController(storage).recent, isEmpty);
   });

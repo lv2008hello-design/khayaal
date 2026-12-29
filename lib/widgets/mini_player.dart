@@ -14,12 +14,12 @@ class MiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
 
-    return SelectedListenableBuilder<(Track?, bool, bool, bool, bool)>(
+    return SelectedListenableBuilder<(Track?, bool, String?, bool, bool)>(
       listenable: Listenable.merge([scope.player, scope.library]),
       select: () {
         final track = scope.player.currentTrack;
         return (track, track != null && scope.library.isLiked(track),
-          scope.player.isLoading, scope.player.isPlaying,
+          scope.player.loadingLabel, scope.player.isPlaying,
           scope.player.lastError != null);
       },
       builder: (context, value, _) {
@@ -89,9 +89,7 @@ class MiniPlayer extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  loading
-                                      ? 'Buffering…'
-                                      : track.artistName,
+                                  loading ?? track.artistName,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(

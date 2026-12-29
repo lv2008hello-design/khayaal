@@ -233,9 +233,9 @@ class _PlayerSeekBarState extends State<_PlayerSeekBar> {
   Widget build(BuildContext context) {
     final player = widget.player;
     return RepaintBoundary(
-      child: SelectedListenableBuilder<(Duration, Duration, bool)>(
+      child: SelectedListenableBuilder<(Duration, Duration, String?)>(
         listenable: player,
-        select: () => (player.position, player.duration, player.isLoading),
+        select: () => (player.position, player.duration, player.loadingLabel),
         builder: (context, value, _) {
           final (position, duration, loading) = value;
           final maxMs = math.max(1.0, duration.inMilliseconds.toDouble());
@@ -259,8 +259,8 @@ class _PlayerSeekBarState extends State<_PlayerSeekBar> {
                 children: [
                   Text(Formatters.duration(Duration(milliseconds: currentMs.round())),
                     style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
-                  if (loading)
-                    const Text('Buffering…', style: TextStyle(
+                  if (loading != null)
+                    Text(loading, style: const TextStyle(
                       color: AppTheme.primarySoft, fontSize: 11.5)),
                   Text(Formatters.duration(duration),
                     style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),

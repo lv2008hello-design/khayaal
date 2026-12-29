@@ -1,3 +1,6 @@
+import '../widgets/shimmer_placeholder.dart';
+import '../widgets/mini_player.dart';
+import 'player_screen.dart';
 import 'package:flutter/material.dart';
 import '../controllers/app_scope.dart';
 import '../core/theme/app_theme.dart';
@@ -8,7 +11,6 @@ import '../models/track.dart';
 import '../widgets/artwork_image.dart';
 import '../widgets/collection_card.dart';
 import '../widgets/error_state_view.dart';
-import '../widgets/shimmer_placeholder.dart';
 import '../widgets/track_options_sheet.dart';
 import '../widgets/track_tile.dart';
 import 'collection_detail_screen.dart';
@@ -51,15 +53,10 @@ class HomeScreen extends StatelessWidget {
               )),
               SliverToBoxAdapter(child: _FeedHeading(
                 title: 'Recently Played',
-                action: PopupMenuButton<String>(
-                  tooltip: 'Listening history',
-                  onSelected: (_) => scope.library.removePlay(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'clear', child: Text('Clear listening history')),
-                  ],
-                  child: Padding(padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text('${recent.length} tracks',
-                      style: const TextStyle(color: AppTheme.textMuted, fontSize: 12))),
+                action: TextButton(
+                  onPressed: recent.isEmpty ? null : () => Navigator.of(context)
+                      .push(MaterialPageRoute<void>(builder: (_) => const _HistoryScreen())),
+                  child: const Text('View all'),
                 ),
               )),
               if (recent.isEmpty)
@@ -92,7 +89,10 @@ class HomeScreen extends StatelessWidget {
                   title: 'Could not load music feed', message: home.errorMessage!,
                   onRetry: () => home.load(refresh: true)))
               else ...[
-                if (home.errorMessage != null)
+                if (home.errorMessage == 'Connection error')
+                  SliverToBoxAdapter(child: ErrorStateView(message: home.errorMessage!,
+                    onRetry: () => home.load(refresh: true)))
+                else if (home.errorMessage != null)
                   SliverToBoxAdapter(child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(children: [
@@ -205,4 +205,50 @@ class _RecentCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _HistoryScreen extends StatelessWidget {
+  const _HistoryScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = AppScope.of(context);
+    return ListenableBuilder(
+      listenable: scope.library,
+      builder: (context, _) {
+        final tracks = List<Track>.of(scope.library.recent);
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text('Recently Played'),
+            actions: [
+              if (tracks.isNotEmpty)
+                PopupMenuButton<String>(
+                  tooltip: 'Listening history',
+                  onSelected: (_) => scope.library.removePlay(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'clear', child: Text('Clear listening history')),
+                  ],
+                ),
+            ],
+          ),
+          bottomNavigationBar: const SafeArea(top: false, child: MiniPlayer()),
+          body: tracks.isEmpty
+              ? const Center(child: Text('Songs you play will appear here.'))
+              : ListView.builder(
+                  itemCount: tracks.length,
+                  itemBuilder: (context, index) {
+                    final track = tracks[index];
+                    return TrackTile(
+                      track: track,
+                      onTap: () {
+                        scope.player.playTrack(track, contextQueue: tracks);
+                        if (track.canStream) PlayerScreen.open(context);
+                      },
+                    );
+                  },
+                ),
+        );
+      },
+    );
+  }
 }

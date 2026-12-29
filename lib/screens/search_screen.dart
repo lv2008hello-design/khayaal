@@ -1,3 +1,4 @@
+import 'player_screen.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import '../services/voice_search.dart'
     if (dart.library.js_interop) '../services/voice_search_web.dart';
@@ -9,7 +10,7 @@ import '../core/utils/playback_router.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/error_state_view.dart';
 import '../widgets/section_header.dart';
-import '../widgets/khayaal_chrome.dart';
+import '../widgets/mini_player.dart';
 import '../widgets/track_tile.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -84,9 +85,10 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
 
-    return KhayaalPage(
-      searchOpen: true,
-      body: DecoratedBox(
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(child: Column(children: [
+        Expanded(child: DecoratedBox(
         decoration: const BoxDecoration(gradient: AppTheme.heroGradient),
         child: ListenableBuilder(
             listenable: Listenable.merge([scope.search, scope.library]),
@@ -123,6 +125,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
                       controller: _input,
+                      autofocus: true,
                       textInputAction: TextInputAction.search,
                       onChanged: (value) {
                         if (_listening) cancelVoice();
@@ -160,39 +163,38 @@ class _SearchScreenState extends State<SearchScreen> {
               );
             },
           ),
-      ),
+        )),
+        if (MediaQuery.viewInsetsOf(context).bottom == 0) const MiniPlayer(),
+      ])),
     );
   }
 
   Widget _buildBody(BuildContext context, MusicSearchController search) {
     if (search.isLoading) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(color: AppTheme.primarySoft),
-            SizedBox(height: 14),
-            Text(
-              'Searching songs…',
-              style: TextStyle(color: AppTheme.textSecondary),
-            ),
-          ],
-        ),
-      );
+      return Center(child: SingleChildScrollView(
+        padding: const EdgeInsets.all(12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset('assets/stitch/searching.png', width: 132, height: 132,
+              excludeFromSemantics: true),
+          const SizedBox(height: 12),
+          const Text('Finding your next Khayaal...',
+              style: TextStyle(color: AppTheme.textSecondary)),
+        ]),
+      ));
     }
 
     if (search.errorMessage != null) {
-      return ErrorStateView(
+      return SingleChildScrollView(child: ErrorStateView(
         title: 'Search unavailable',
         message: search.errorMessage!,
         onRetry: () => search.search(search.query),
-      );
+      ));
     }
 
     if (search.isEmptyResult) {
-      return EmptyStateView(
+      return SingleChildScrollView(child: EmptyStateView(
         icon: Icons.search_off_rounded,
-        title: 'No results found',
+        title: 'Some melodies are yet to be found.',
         subtitle:
             'We couldn\'t find any songs for "${search.query}".',
         actionLabel: 'Clear search',
@@ -200,7 +202,7 @@ class _SearchScreenState extends State<SearchScreen> {
           _input.clear();
           search.clear();
         },
-      );
+      ));
     }
 
     final library = AppScope.of(context).library;
@@ -311,6 +313,7 @@ class _SearchScreenState extends State<SearchScreen> {
               track: track,
               contextQueue: search.tracks,
               );
+              if (track.canStream) PlayerScreen.open(context);
             },
           );
         }),

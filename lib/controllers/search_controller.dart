@@ -39,6 +39,7 @@ class MusicSearchController extends ChangeNotifier {
       _hasSearched && !_isLoading && _errorMessage == null && _tracks.isEmpty;
 
   void onQueryChanged(String value) {
+    _requestId++;
     _query = value;
     _debounce?.cancel();
 

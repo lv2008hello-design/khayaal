@@ -4,6 +4,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb, listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show MethodChannel;
+import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
 import '../controllers/app_scope.dart';
 import '../core/errors/app_exceptions.dart';
@@ -14,6 +16,8 @@ import '../services/audio_sources/audio_source_registry.dart';
 import '../services/audio_sources/newpipe_audio_source.dart';
 import 'track_tile.dart';
 import 'selected_listenable_builder.dart';
+
+part 'recent_audio.dart';
 
 // Optional catalog of independently hosted files approved for offline distribution.
 // Keys are Track.uniqueKey (for example, newpipe:<videoId>). No secrets here.
@@ -258,6 +262,13 @@ class OfflineDownloadStore extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (!kIsWeb && identical(this, offlineDownloads)) {
+        if (await recentAudio.promote(track, this, job)) {
+          await refresh();
+          return error;
+        }
+        if (job.cancelled) return null;
+      }
       if (kIsWeb) {
         for (var i = 1; i <= 10; i++) {
           await Future<void>.delayed(const Duration(milliseconds: 80));

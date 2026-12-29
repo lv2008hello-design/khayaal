@@ -1,3 +1,4 @@
+import 'download_picker.dart';
 import 'package:flutter/material.dart';
 import '../controllers/app_scope.dart';
 import '../core/errors/app_exceptions.dart';
@@ -79,6 +80,12 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
             : _remoteTracks;
         final isSaved = scope.library.isAlbumSaved(col);
 
+        void addSongs() {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => DownloadPicker(playlistId: col.id),
+          ));
+        }
+
         return KhayaalPage(
           body: CustomScrollView(
             physics: const BouncingScrollPhysics(),
@@ -91,6 +98,9 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                     Expanded(child: Text(col.isUserCreated ? 'Playlist' :
                       (col.isAlbum ? 'Album' : 'Collection'),
                       style: Theme.of(context).textTheme.headlineMedium)),
+                    if (col.isUserCreated)
+                      IconButton(onPressed: addSongs, tooltip: 'Add songs',
+                        icon: const Icon(Icons.playlist_add_rounded)),
                     if (!col.isUserCreated &&
                         col.sourceId != 'local_liked' && col.sourceId != 'local_view')
                       IconButton(
@@ -128,11 +138,7 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                       children: [
                         Expanded(
                           child: FilledButton.icon(
-                            onPressed: () => playOrOpenTrack(
-                              context,
-                              track: tracks.first,
-                              contextQueue: tracks,
-                            ),
+                            onPressed: () => scope.player.playQueue(tracks),
                             icon: const Icon(Icons.play_arrow_rounded),
                             label: const Text('Play All'),
                           ),
@@ -162,6 +168,8 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                     ),
                   ),
                 ),
+              if (col.isUserCreated && tracks.isEmpty)
+                SliverToBoxAdapter(child: _AddSongs(onTap: addSongs)),
               if (_isLoading)
                 const SliverFillRemaining(
                   child: Center(
@@ -210,6 +218,8 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                     },
                   ),
                 ),
+              if (col.isUserCreated && tracks.isNotEmpty)
+                SliverToBoxAdapter(child: _AddSongs(onTap: addSongs)),
             ],
           ),
         );
@@ -228,4 +238,17 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
     }
     return widget.collection;
   }
+}
+
+class _AddSongs extends StatelessWidget {
+  const _AddSongs({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: const Icon(Icons.add_rounded),
+    title: const Text('Add songs'),
+    subtitle: const Text('From Downloads'),
+    onTap: onTap,
+  );
 }

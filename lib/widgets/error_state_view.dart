@@ -19,13 +19,17 @@ class ErrorStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final offline = message == 'Connection error';
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
+            if (offline)
+              Image.asset('assets/stitch/no_internet.gif', width: 144, height: 144,
+                excludeFromSemantics: true)
+            else Container(
               width: 68,
               height: 68,
               decoration: BoxDecoration(
@@ -36,13 +40,13 @@ class ErrorStateView extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              title,
+              offline ? message : title,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 8),
             Text(
-              message,
+              offline ? 'Check your Wi-Fi or mobile data and try again.' : message,
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodyMedium,
             ),

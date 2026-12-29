@@ -1,5 +1,7 @@
+import 'dart:typed_data';
+import '../services/artwork_cache.dart';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
@@ -70,6 +72,10 @@ class ArtworkImage extends StatelessWidget {
           ? Image.asset('assets/stitch/demo_$seed.jpg',
               width: width, height: height, fit: fit)
           : CustomPaint(painter: _DemoCover(seed), child: const SizedBox.expand());
+    } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      content = _ManagedCover(key: ValueKey(imageUrl), url: imageUrl!,
+        width: width, height: height, fit: fit, decodeWidth: _decodeWidth(context),
+        fallback: fallback);
     } else {
       content = CachedNetworkImage(
         imageUrl: imageUrl!,
@@ -128,4 +134,35 @@ class _DemoCover extends CustomPainter {
 
   @override
   bool shouldRepaint(_DemoCover oldDelegate) => oldDelegate.seed != seed;
+}
+
+class _ManagedCover extends StatefulWidget {
+  const _ManagedCover({super.key, required this.url, required this.width,
+    required this.height, required this.fit, required this.decodeWidth,
+    required this.fallback});
+  final String url;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final int? decodeWidth;
+  final Widget fallback;
+
+  @override
+  State<_ManagedCover> createState() => _ManagedCoverState();
+}
+
+class _ManagedCoverState extends State<_ManagedCover> {
+  late final Future<Uint8List> bytes = artworkCache.load(widget.url);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+    future: bytes,
+    builder: (context, snapshot) {
+      final data = snapshot.data;
+      if (data == null) return widget.fallback;
+      return Image.memory(data, width: widget.width, height: widget.height,
+        fit: widget.fit, cacheWidth: widget.decodeWidth,
+        errorBuilder: (_, _, _) => widget.fallback);
+    },
+  );
 }

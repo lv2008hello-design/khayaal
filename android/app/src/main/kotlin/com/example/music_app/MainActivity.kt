@@ -88,6 +88,10 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        MethodChannel(messenger, "khayaal/storage").setMethodCallHandler { call, result ->
+            if (call.method == "availableBytes") result.success(cacheDir.usableSpace)
+            else result.notImplemented()
+        }
 
         MethodChannel(messenger, "khayaal/voice").setMethodCallHandler { call, reply ->
             if (call.method != "listen") {

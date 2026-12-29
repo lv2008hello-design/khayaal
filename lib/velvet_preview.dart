@@ -285,6 +285,8 @@ class _PreviewPlayer extends ChangeNotifier implements PlayerController {
   @override
   bool get isLoading => false;
   @override
+  String? get loadingLabel => null;
+  @override
   bool get isResolvingUrl => false;
   @override
   Duration get position => _position;

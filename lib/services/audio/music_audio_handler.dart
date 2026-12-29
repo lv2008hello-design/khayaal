@@ -24,10 +24,16 @@ class MusicAudioHandler extends BaseAudioHandler
   }
 
   static const Duration skipToPreviousThreshold = Duration(seconds: 5);
+  static const bool useProxyForRequestHeaders = false;
   static const MethodChannel _audioEffectsChannel =
       MethodChannel('com.example.music_app/audio_effects');
 
-  final ja.AudioPlayer _player = ja.AudioPlayer();
+  // Pass request headers directly to Media3/ExoPlayer over HTTPS instead of
+  // routing through just_audio's cleartext localhost HTTP proxy, which is
+  // blocked by android:usesCleartextTraffic="false" in AndroidManifest.xml.
+  final ja.AudioPlayer _player = ja.AudioPlayer(
+    useProxyForRequestHeaders: useProxyForRequestHeaders,
+  );
   AudioSession? _audioSession;
   StreamSubscription<AudioInterruptionEvent>? _interruptionSub;
   StreamSubscription<void>? _noisySub;

@@ -13,7 +13,7 @@ sealed class AppException implements Exception {
 class NoInternetException extends AppException {
   const NoInternetException({String? details})
       : super(
-          'No internet connection. Check your Wi-Fi or mobile data and try again.',
+          'Connection error',
           details: details,
         );
 }
