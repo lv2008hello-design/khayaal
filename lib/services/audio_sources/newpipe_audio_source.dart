@@ -191,6 +191,16 @@ class NewPipeAudioSource implements AudioSource {
   }) async =>
       const [];
 
+  Future<List<Track>> getRelatedTracks(Track track) async {
+    final videoUrl = _buildVideoUrl(track);
+    if (!_isAndroid || videoUrl == null) return const [];
+    final raw = await _invoke<List<dynamic>>(
+      'getRelatedTracks',
+      {'videoUrl': videoUrl},
+    );
+    return _parseTrackList(raw);
+  }
+
   @override
   Future<ResolvedAudioUrl> resolveStreamUrl(Track track) =>
       _resolveAudioUrl(track, downloadOnly: false);

@@ -311,7 +311,7 @@ class _SearchScreenState extends State<SearchScreen> {
               playOrOpenTrack(
               context,
               track: track,
-              contextQueue: search.tracks,
+              contextQueue: [track],
               );
               if (track.canStream) PlayerScreen.open(context);
             },

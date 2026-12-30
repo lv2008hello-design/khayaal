@@ -4,6 +4,7 @@ import '../../models/music_collection.dart';
 import '../../models/resolved_audio_url.dart';
 import '../../models/track.dart';
 import 'audio_source.dart';
+import 'newpipe_audio_source.dart';
 
 /// Coordinates registered music sources and caches resolved URLs for any
 /// authorized direct-audio sources registered in Velvet.
@@ -72,6 +73,12 @@ class AudioSourceRegistry {
       if (source.id == sourceId) return source;
     }
     return primarySource;
+  }
+
+  Future<List<Track>> getRelatedTracks(Track track) async {
+    final source = sourceById(track.sourceId);
+    if (source is! NewPipeAudioSource) return const [];
+    return source.getRelatedTracks(track);
   }
 
   Future<List<Track>> getPopularTracks({int limit = 7}) =>

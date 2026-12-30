@@ -254,6 +254,21 @@ class NewPipeBridge(
                     fetchChannelTracks(channelUrl, limit)
                 }
             }
+            "getRelatedTracks" -> {
+                val videoUrl = (call.argument<String>("videoUrl") ?: "").trim()
+                if (videoUrl.isEmpty()) {
+                    result.success(emptyList<Map<String, Any?>>())
+                    return
+                }
+                runAsync(result) {
+                    ensureInitialized()
+                    StreamInfo.getInfo(ServiceList.YouTube, videoUrl)
+                        .relatedItems
+                        .filterIsInstance<StreamInfoItem>()
+                        .filter { it.duration in 60..600 }
+                        .mapNotNull { mapStreamItem(it) }
+                }
+            }
             "getAudioUrl" -> {
                 val videoUrl = (call.argument<String>("videoUrl")
                     ?: call.argument<String>("url")

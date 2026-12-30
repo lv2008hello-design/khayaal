@@ -132,8 +132,13 @@ class RecentAudioCache {
     await _trim();
   });
 
-  Future<void> remember(Track track, OfflineDownloadStore permanent) {
-    if (kIsWeb || !eligible(track.duration) || downloadUri(track) == null) {
+  Future<void> remember(
+    Track track,
+    OfflineDownloadStore permanent, {
+    Future<ResolvedAudioUrl> Function(Track track)? resolve,
+  }) {
+    final inCatalog = downloadUri(track) != null;
+    if (kIsWeb || !eligible(track.duration) || (!inCatalog && resolve == null)) {
       return Future.value();
     }
     final key = track.uniqueKey;
@@ -156,7 +161,13 @@ class RecentAudioCache {
             maxFileSizeBytes: allowance);
         _active.add(worker);
         try {
-          if (epoch != _epoch || await worker.save(track) != null) return;
+          if (epoch != _epoch) return;
+          final failure = await worker.save(track,
+              resolveDownload: inCatalog ? null : resolve);
+          if (failure != null) {
+            debugPrint('Temporary audio not saved: $failure');
+            return;
+          }
           final saved = await worker.findCompleteLocalTrack(track);
           if (saved == null || epoch != _epoch) return;
           final file = File.fromUri(Uri.parse(saved.id));
